@@ -1,179 +1,98 @@
-{
- "cells": [
-  {
-   "cell_type": "code",
-   "execution_count": 1,
-   "id": "5c45598e",
-   "metadata": {},
-   "outputs": [
-    {
-     "ename": "OpenAIError",
-     "evalue": "The api_key client option must be set either by passing api_key to the client or by setting the OPENAI_API_KEY environment variable",
-     "output_type": "error",
-     "traceback": [
-      "\u001b[31m---------------------------------------------------------------------------\u001b[39m",
-      "\u001b[31mOpenAIError\u001b[39m                               Traceback (most recent call last)",
-      "\u001b[36mCell\u001b[39m\u001b[36m \u001b[39m\u001b[32mIn[1]\u001b[39m\u001b[32m, line 14\u001b[39m\n\u001b[32m     11\u001b[39m DATABASE_ID = os.environ.get(\u001b[33m\"\u001b[39m\u001b[33mDATABASE_ID\u001b[39m\u001b[33m\"\u001b[39m)\n\u001b[32m     13\u001b[39m \u001b[38;5;66;03m# 火山引擎 (大模型) 配置\u001b[39;00m\n\u001b[32m---> \u001b[39m\u001b[32m14\u001b[39m client = \u001b[43mOpenAI\u001b[49m\u001b[43m(\u001b[49m\n\u001b[32m     15\u001b[39m \u001b[43m    \u001b[49m\u001b[43mapi_key\u001b[49m\u001b[43m=\u001b[49m\u001b[43mVOLCES_API_KEY\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\n\u001b[32m     16\u001b[39m \u001b[43m    \u001b[49m\u001b[43mbase_url\u001b[49m\u001b[43m=\u001b[49m\u001b[33;43m\"\u001b[39;49m\u001b[33;43mhttps://ark.cn-beijing.volces.com/api/v3\u001b[39;49m\u001b[33;43m\"\u001b[39;49m\u001b[43m \u001b[49m\n\u001b[32m     17\u001b[39m \u001b[43m)\u001b[49m\n\u001b[32m     19\u001b[39m \u001b[38;5;66;03m# ================= 2. 工具定义区域 =================\u001b[39;00m\n\u001b[32m     20\u001b[39m \u001b[38;5;28;01mdef\u001b[39;00m\u001b[38;5;250m \u001b[39m\u001b[34mfetch_ai_news\u001b[39m(limit=\u001b[32m20\u001b[39m):\n",
-      "\u001b[36mFile \u001b[39m\u001b[32md:\\DevTools\\MiniConda\\envs\\ML_env\\Lib\\site-packages\\openai\\_client.py:139\u001b[39m, in \u001b[36mOpenAI.__init__\u001b[39m\u001b[34m(self, api_key, organization, project, webhook_secret, base_url, websocket_base_url, timeout, max_retries, default_headers, default_query, http_client, _strict_response_validation)\u001b[39m\n\u001b[32m    137\u001b[39m     api_key = os.environ.get(\u001b[33m\"\u001b[39m\u001b[33mOPENAI_API_KEY\u001b[39m\u001b[33m\"\u001b[39m)\n\u001b[32m    138\u001b[39m \u001b[38;5;28;01mif\u001b[39;00m api_key \u001b[38;5;129;01mis\u001b[39;00m \u001b[38;5;28;01mNone\u001b[39;00m:\n\u001b[32m--> \u001b[39m\u001b[32m139\u001b[39m     \u001b[38;5;28;01mraise\u001b[39;00m OpenAIError(\n\u001b[32m    140\u001b[39m         \u001b[33m\"\u001b[39m\u001b[33mThe api_key client option must be set either by passing api_key to the client or by setting the OPENAI_API_KEY environment variable\u001b[39m\u001b[33m\"\u001b[39m\n\u001b[32m    141\u001b[39m     )\n\u001b[32m    142\u001b[39m \u001b[38;5;28;01mif\u001b[39;00m \u001b[38;5;28mcallable\u001b[39m(api_key):\n\u001b[32m    143\u001b[39m     \u001b[38;5;28mself\u001b[39m.api_key = \u001b[33m\"\u001b[39m\u001b[33m\"\u001b[39m\n",
-      "\u001b[31mOpenAIError\u001b[39m: The api_key client option must be set either by passing api_key to the client or by setting the OPENAI_API_KEY environment variable"
-     ]
+import feedparser
+from openai import OpenAI
+import requests
+from datetime import datetime
+import os
+
+# ================= 1. 配置区域 =================
+VOLCES_API_KEY = os.environ.get("VOLCES_API_KEY")
+NOTION_API_KEY = os.environ.get("NOTION_API_KEY")
+DATABASE_ID = os.environ.get("DATABASE_ID")
+
+client = OpenAI(
+    api_key=VOLCES_API_KEY, 
+    base_url="https://ark.cn-beijing.volces.com/api/v3" 
+)
+
+# ================= 2. 工具定义区域 =================
+def fetch_ai_news(limit=20):
+    """抓取最新 AI 资讯"""
+    print("正在扫描最新的 AI 领域动态...\n")
+    rss_url = "https://hnrss.org/newest?q=AI"
+    feed = feedparser.parse(rss_url)
+    news_list = []
+    for entry in feed.entries[:limit]:
+        news_item = {
+            "title": entry.title,
+            "link": entry.link,
+            "summary": entry.description 
+        }
+        news_list.append(news_item)
+    return news_list
+
+def analyze_with_ai(news_list):
+    """调用大模型深度解读"""
+    print("正在呼叫 AI 大脑进行深度解读...\n")
+    raw_content = ""
+    for i, news in enumerate(news_list, 1):
+        raw_content += f"新闻 {i}:\n标题: {news['title']}\n摘要: {news['summary']}\n\n"
+
+    system_prompt = """
+    你是一个热心且专业的专属 AI 资讯分析师。
+    请用【最通俗易懂的大白话】把最新的全英文 AI 科技新闻讲给我听。
+    1. 【一句话速览】：像发微信朋友圈一样简单总结。
+    2. 【高价值深度解读】：针对“经济统计”、“量化金融”或“PC游戏”进行大白话分析。多用生活比喻，别堆砌术语。
+    3. 如果均无关，请写：“今日暂无垂直领域的高价值动态”。
+    """
+
+    response = client.chat.completions.create(
+        model="ep-20250908144102-bslwn", 
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"请帮我解读以下今日 AI 新闻：\n{raw_content}"}
+        ],
+        temperature=0.7
+    )
+    return response.choices[0].message.content
+
+def save_to_notion(content):
+    """将分析结果写入 Notion"""
+    print("正在尝试将晨报写入 Notion 数据库...\n")
+    if "今日暂无垂直领域的高价值动态" in content and len(content) < 50:
+        print("今日无高价值新闻，跳过写入。")
+        return
+
+    url = "https://api.notion.com/v1/pages"
+    today_str = datetime.now().strftime("%Y-%m-%d AI专属晨报")
+    headers = {
+        "Authorization": f"Bearer {NOTION_API_KEY}",
+        "Content-Type": "application/json",
+        "Notion-Version": "2022-06-28"
     }
-   ],
-   "source": [
-    "import feedparser\n",
-    "from openai import OpenAI\n",
-    "import requests\n",
-    "from datetime import datetime\n",
-    "import os  # 新增 os 模块，用于读取云端环境变量\n",
-    "\n",
-    "# ================= 1. 配置区域 =================\n",
-    "# 【核心修改】不再把密码明文写在代码里，而是从系统的环境变量中读取\n",
-    "VOLCES_API_KEY = os.environ.get(\"VOLCES_API_KEY\")\n",
-    "NOTION_API_KEY = os.environ.get(\"NOTION_API_KEY\")\n",
-    "DATABASE_ID = os.environ.get(\"DATABASE_ID\")\n",
-    "\n",
-    "# 火山引擎 (大模型) 配置\n",
-    "client = OpenAI(\n",
-    "    api_key=VOLCES_API_KEY, \n",
-    "    base_url=\"https://ark.cn-beijing.volces.com/api/v3\" \n",
-    ")\n",
-    "\n",
-    "# ================= 2. 工具定义区域 =================\n",
-    "def fetch_ai_news(limit=20):\n",
-    "    \"\"\"抓取最新 AI 资讯\"\"\"\n",
-    "    print(\"正在扫描最新的 AI 领域动态...\\n\")\n",
-    "    rss_url = \"https://hnrss.org/newest?q=AI\"\n",
-    "    feed = feedparser.parse(rss_url)\n",
-    "    \n",
-    "    news_list = []\n",
-    "    for entry in feed.entries[:limit]:\n",
-    "        news_item = {\n",
-    "            \"title\": entry.title,\n",
-    "            \"link\": entry.link,\n",
-    "            \"summary\": entry.description \n",
-    "        }\n",
-    "        news_list.append(news_item)\n",
-    "    return news_list\n",
-    "\n",
-    "def analyze_with_ai(news_list):\n",
-    "    \"\"\"调用大模型深度解读\"\"\"\n",
-    "    print(\"正在呼叫 AI 大脑进行深度解读...\\n\")\n",
-    "    raw_content = \"\"\n",
-    "    for i, news in enumerate(news_list, 1):\n",
-    "        raw_content += f\"新闻 {i}:\\n标题: {news['title']}\\n摘要: {news['summary']}\\n\\n\"\n",
-    "\n",
-    "    # 你的专属系统提示词（大白话增强版）\n",
-    "    system_prompt = \"\"\"\n",
-    "    你是一个热心、懂行且极具表达能力的专属 AI 资讯分析师。\n",
-    "    你的任务是把前沿、硬核的全英文 AI 科技新闻，咀嚼消化后，用【最通俗易懂的大白话】讲给我听。\n",
-    "\n",
-    "    请严格按照以下格式输出：\n",
-    "    1. 【一句话速览】：将所有新闻用列表形式做一句话中文总结。语气要像给朋友发微信分享八卦一样简单直接。\n",
-    "    2. 【高价值深度解读】：如果其中有新闻涉及“经济统计与数据分析”、“量化金融建模”或“PC游戏体验与开发”，请挑出这些新闻进行重点分析。\n",
-    "       - ⚠️ 关键要求（极其重要）：绝对不要堆砌生涩的 AI 专有名词！请多用生活中的常见事物，或者基础的金融、统计学概念来“打比方”。你的解释必须让一个刚接触编程和 AI 的人也能秒懂这些技术在实际中到底能干嘛。\n",
-    "    3. 如果均无关，请在深度解读部分写：“今日暂无垂直领域的高价值动态”。\n",
-    "    \"\"\"\n",
-    "\n",
-    "    response = client.chat.completions.create(\n",
-    "        model=\"ep-20250908144102-bslwn\", \n",
-    "        messages=[\n",
-    "            {\"role\": \"system\", \"content\": system_prompt},\n",
-    "            {\"role\": \"user\", \"content\": f\"请帮我解读以下今日 AI 新闻：\\n{raw_content}\"}\n",
-    "        ],\n",
-    "        temperature=0.7\n",
-    "    )\n",
-    "    return response.choices[0].message.content\n",
-    "\n",
-    "def save_to_notion(content):\n",
-    "    \"\"\"将分析结果写入 Notion\"\"\"\n",
-    "    print(\"正在尝试将晨报写入 Notion 数据库...\\n\")\n",
-    "    \n",
-    "    if \"今日暂无垂直领域的高价值动态\" in content and len(content) < 50:\n",
-    "        print(\"今日无高价值新闻，跳过写入 Notion。\")\n",
-    "        return\n",
-    "\n",
-    "    url = \"https://api.notion.com/v1/pages\"\n",
-    "    today_str = datetime.now().strftime(\"%Y-%m-%d AI专属晨报\")\n",
-    "\n",
-    "    headers = {\n",
-    "        \"Authorization\": f\"Bearer {NOTION_API_KEY}\",\n",
-    "        \"Content-Type\": \"application/json\",\n",
-    "        \"Notion-Version\": \"2022-06-28\"\n",
-    "    }\n",
-    "\n",
-    "    payload = {\n",
-    "        \"parent\": {\"database_id\": DATABASE_ID},\n",
-    "        \"properties\": {\n",
-    "            # 【重要】这里已经帮你改回 \"名称\" 了，匹配你 Notion 表格的第一列\n",
-    "            \"名称\": { \n",
-    "                \"title\": [{\"text\": {\"content\": today_str}}]\n",
-    "            }\n",
-    "        },\n",
-    "        \"children\": [\n",
-    "            {\n",
-    "                \"object\": \"block\",\n",
-    "                \"type\": \"paragraph\",\n",
-    "                \"paragraph\": {\n",
-    "                    \"rich_text\": [{\"text\": {\"content\": content[:2000]}}] \n",
-    "                }\n",
-    "            }\n",
-    "        ]\n",
-    "    }\n",
-    "\n",
-    "    response = requests.post(url, json=payload, headers=headers)\n",
-    "\n",
-    "    if response.status_code == 200:\n",
-    "        print(\"✅ 成功！新页面已经创建，快去看看你的 Notion 吧！\")\n",
-    "    else:\n",
-    "        print(f\"❌ 写入失败，错误代码: {response.status_code}\")\n",
-    "        print(\"详细报错信息:\", response.text)\n",
-    "\n",
-    "\n",
-    "# ================= 3. 执行指令区域 =================\n",
-    "if __name__ == \"__main__\":\n",
-    "    # 1. 抓取 10 条新闻\n",
-    "    latest_news = fetch_ai_news(10)\n",
-    "    \n",
-    "    # 2. AI 分析\n",
-    "    analysis_result = analyze_with_ai(latest_news)\n",
-    "    \n",
-    "    # 3. 打印在终端看一眼\n",
-    "    print(\"====== 你的专属 AI 晨报 ======\\n\")\n",
-    "    print(analysis_result)\n",
-    "    print(\"==============================\\n\")\n",
-    "    \n",
-    "    # 4. 写入 Notion\n",
-    "    save_to_notion(analysis_result)"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": null,
-   "id": "5e6be37b",
-   "metadata": {},
-   "outputs": [],
-   "source": []
-  }
- ],
- "metadata": {
-  "kernelspec": {
-   "display_name": "defaultInterpreterPath: 3.13.12.final.0",
-   "language": "python",
-   "name": "python3"
-  },
-  "language_info": {
-   "codemirror_mode": {
-    "name": "ipython",
-    "version": 3
-   },
-   "file_extension": ".py",
-   "mimetype": "text/x-python",
-   "name": "python",
-   "nbconvert_exporter": "python",
-   "pygments_lexer": "ipython3",
-   "version": "3.13.12"
-  }
- },
- "nbformat": 4,
- "nbformat_minor": 5
-}
+    payload = {
+        "parent": {"database_id": DATABASE_ID},
+        "properties": {
+            "名称": { "title": [{"text": {"content": today_str}}] }
+        },
+        "children": [
+            {
+                "object": "block",
+                "type": "paragraph",
+                "paragraph": { "rich_text": [{"text": {"content": content[:2000]}}] }
+            }
+        ]
+    }
+    response = requests.post(url, json=payload, headers=headers)
+    if response.status_code == 200:
+        print("✅ 写入 Notion 成功！")
+    else:
+        print(f"❌ 写入失败: {response.status_code}, {response.text}")
+
+# ================= 3. 执行指令区域 =================
+if __name__ == "__main__":
+    # 1. 抓取 10 条新闻
+    news = fetch_ai_news(10)
+    # 2. AI 分析
+    analysis = analyze_with_ai(news)
+    # 3. 写入 Notion
+    save_to_notion(analysis)
