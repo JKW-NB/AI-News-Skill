@@ -1,0 +1,33 @@
+name: AI Daily News Fetcher
+
+on:
+  schedule:
+    # 这里的 cron 用的是 UTC 时间。UTC 的 0 点 = 北京时间的早晨 8 点。
+    # 每天早晨 8 点自动运行
+    - cron: '0 0 * * *'
+  workflow_dispatch: # 加上这一行，允许我们随时手动点击运行测试
+
+jobs:
+  run-skill:
+    runs-on: ubuntu-latest # 借用一台最新的 Linux 云端电脑
+
+    steps:
+    - name: 1. 拉取你的代码
+      uses: actions/checkout@v4
+    
+    - name: 2. 安装 Python 环境
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10' # 给你装一个 3.10 版本的 Python
+        
+    - name: 3. 安装工具箱 (Requirements)
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        
+    - name: 4. 提取钥匙并运行代码！
+      env: # 从你刚才存的 Secrets 保险柜里把密码拿出来
+        VOLCES_API_KEY: ${{ secrets.VOLCES_API_KEY }}
+        NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+        DATABASE_ID: ${{ secrets.DATABASE_ID }}
+      run: python ai_news_fetcher.py
